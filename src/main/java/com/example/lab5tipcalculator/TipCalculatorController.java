@@ -1,0 +1,106 @@
+package com.example.lab5tipcalculator;
+
+// TipCalculatorController.java
+// Controller that handles calculateButton and tipPercentageSlider events
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.NumberFormat;
+import javafx.beans.binding.Bindings;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
+import javafx.fxml.FXML;
+import javafx.scene.control.Label;
+import javafx.scene.control.Slider;
+import javafx.scene.control.TextField;
+
+public class TipCalculatorController {
+    // formatters for currency and percentages
+    private static final NumberFormat currency =
+            NumberFormat.getCurrencyInstance();
+    private static final NumberFormat percent =
+            NumberFormat.getPercentInstance();
+
+    private BigDecimal tipPercentage = new BigDecimal(0.15); // 15% default
+
+    // GUI controls defined in FXML and used by the controller's code
+    @FXML
+    private TextField amountTextField;
+
+    @FXML
+    private Label tipPercentageLabel;
+
+    @FXML
+    private Slider tipPercentageSlider;
+
+    @FXML
+    private TextField tipTextField;
+
+    @FXML
+    private TextField totalTextField;
+
+    // called by FXMLLoader to initialize the controller
+    public void initialize() {
+        // 0-4 rounds down, 5-9 rounds up
+        currency.setRoundingMode(RoundingMode.HALF_UP);
+
+        // Use property binding for the tip percentage label
+        tipPercentageLabel.textProperty().bind(
+                Bindings.createStringBinding(() ->
+                                percent.format(tipPercentageSlider.getValue() / 100.0),
+                        tipPercentageSlider.valueProperty()
+                )
+        );
+
+        // listener for changes to tipPercentageSlider's value
+        tipPercentageSlider.valueProperty().addListener(
+                new ChangeListener<Number>() {
+                    @Override
+                    public void changed(ObservableValue<? extends Number> ov,
+                                        Number oldValue, Number newValue) {
+                        tipPercentage =
+                                BigDecimal.valueOf(newValue.intValue() / 100.0);
+                        calculateTipAndTotal();
+                    }
+                }
+        );
+
+        // listener for changes to amountTextField
+        amountTextField.textProperty().addListener(
+                new ChangeListener<String>() {
+                    @Override
+                    public void changed(ObservableValue<? extends String> observable,
+                                        String oldValue, String newValue) {
+                        calculateTipAndTotal();
+                    }
+                }
+        );
+
+        // Initialize with empty values
+        tipTextField.setText(currency.format(0));
+        totalTextField.setText(currency.format(0));
+    }
+
+    // calculates and displays the tip and total amounts
+    private void calculateTipAndTotal() {
+        try {
+            String amountText = amountTextField.getText();
+            if (amountText == null || amountText.trim().isEmpty()) {
+                tipTextField.setText(currency.format(0));
+                totalTextField.setText(currency.format(0));
+                return;
+            }
+
+            BigDecimal amount = new BigDecimal(amountText);
+            BigDecimal tip = amount.multiply(tipPercentage);
+            BigDecimal total = amount.add(tip);
+
+            tipTextField.setText(currency.format(tip));
+            totalTextField.setText(currency.format(total));
+        }
+        catch (NumberFormatException ex) {
+            // Don't show error message, just clear the results
+            tipTextField.setText(currency.format(0));
+            totalTextField.setText(currency.format(0));
+        }
+    }
+}
